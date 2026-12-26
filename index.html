@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SLV Travels · CRM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f9;color:#152f41;font:15px/1.5 system-ui}
+header{background:#102f42;color:white}
+main,header div{max-width:1180px;margin:auto;padding:24px}
+header div,.row,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header b{font-size:21px;letter-spacing:-.5px}
+header span{color:#68e3cb;font-size:25px}
+small,footer{color:#607585;font-size:13px}
+header small{margin-left:auto;color:#c1d9df}
+h1,h2{margin:0 auto 0 0;letter-spacing:-.7px}
+button,input,select,textarea{font:inherit;border:1px solid #d6e0e5;border-radius:9px;padding:10px 14px;background:white;color:inherit;min-width:0}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:#079385}
+.primary{background:#00796c;color:white;border-color:transparent}
+section,form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+section{grid-template-columns:repeat(4,1fr);margin:24px 0}
+article,.panel{background:white;border:1px solid #dee7eb;border-radius:15px;overflow:auto}
+article{padding:20px;color:#546978}
+strong{display:block;font-size:26px;color:#143548;margin-top:6px}
+article:last-child{background:#d6f4ea}
+nav,footer{padding:18px}
+nav input{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+td,th{padding:15px 18px;border-top:1px solid #edf1f4}
+th{background:#f7fafb;color:#567080;font-size:13px}
+td small{display:block}
+td button,footer button{border:none;padding:4px;color:#00796c;background:transparent}
+td button:hover,footer button:hover{text-decoration:underline}
+mark{padding:5px 11px;border-radius:20px;font-size:13px;background:#e4eeff;color:#2551a0}
+.Quoted{background:#fff1ce;color:#885208}
+.Booked{background:#d6f4ea;color:#006657}
+.Lost{background:#eee;color:#555}
+.warn{color:#b53429}
+footer{padding-inline:0}
+footer span{margin-right:auto}
+dialog{width:min(540px,96vw);border:0;border-radius:18px;color:inherit;padding:24px}
+dialog::backdrop{background:#102f4277}
+form input,form select,textarea{width:100%;margin-top:4px}
+.wide{grid-column:1/-1}
+#remove{margin-right:auto}
+#empty{text-align:center;padding:42px 14px}
+@media(max-width:720px){section{grid-template-columns:1fr 1fr;gap:8px}main,header div,article,dialog{padding:14px}strong{font-size:20px}h1{font-size:24px}nav>*{flex:auto}form{gap:10px}}
+</style>
+<header><div><span>✈︎</span><b>SLV Travels</b> / CRM <small>Local workspace</small></div></header>
+<main>
+<div class="row"><h1>Travel enquiries</h1><button class="primary" id="add">＋ New enquiry</button></div>
+<section>
+<article>Open leads<strong id="openCount"></strong></article>
+<article>Follow-ups due<strong id="dueCount"></strong></article>
+<article>Bookings<strong id="bookCount"></strong></article>
+<article>Booked value<strong id="total"></strong></article>
+</section>
+<div class="panel">
+<nav>
+<input type="search" id="search" placeholder="Search traveller, phone or destination" aria-label="Search">
+<select id="filter" aria-label="Filter stage"><option value="">All stages</option></select>
+<button id="due">Follow-ups due</button>
+</nav>
+<div style="overflow:auto">
+<table>
+<thead><tr><th>Traveller</th><th>Destination</th><th>Departure</th><th>Stage</th><th>Value</th><th>Follow-up</th><th></th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div id="empty"></div>
+</div>
+<footer><span>Saved only in this browser. Back up before clearing data.</span>
+<button id="backup">Export backup</button><button id="restore">Restore backup</button>
+<input type="file" hidden id="file" accept=".json"></footer>
+</main>
+<dialog>
+<form>
+<h2 class="wide">Enquiry</h2>
+<label>Traveller name<input name="customer" required pattern=".*\S.*"></label>
+<label>Phone<input name="phone" type="tel" required pattern=".*[0-9].*"></label>
+<label>Destination<input name="place" required pattern=".*\S.*"></label>
+<label>Departure<input name="departure" type="date"></label>
+<label>Stage<select name="stage"></select></label>
+<label>Trip value (₹)<input name="value" type="number" min="0" max="999999999" step=".01"></label>
+<label>Next follow-up<input name="follow" type="date"></label>
+<label>Travellers<input name="people" type="number" min="1" max="9999" value="1" required></label>
+<label class="wide">Notes<textarea name="notes" rows="3"></textarea></label>
+<div class="row wide"><button type="button" class="warn" id="remove">Delete</button>
+<button type="button" id="cancel">Cancel</button><button class="primary">Save enquiry</button></div>
+</form>
+</dialog>
+<script>
+const $ = selector => document.querySelector(selector)
+const form = $('form'), dialog = $('dialog'), key = 'slv.crm.v1'
+const stages = ['New','Contacted','Quoted','Booked','Lost']
+for(const stage of stages){
+  $('#filter').add(new Option(stage))
+  form.elements.stage.add(new Option(stage))
+}
+let records = JSON.parse(localStorage.getItem(key) || '[]')
+let editing, dueOnly = false
+const money = amount => '₹' + Number(amount).toLocaleString('en-IN')
+const date = day => day ? new Date(day+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—'
+function render(){
+  const now = new Date()
+  const today = new Date(now - now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  const due = r => r.stage !== 'Lost' && r.follow && r.follow <= today
+  const booked = records.filter(r => r.stage === 'Booked')
+  $('#openCount').textContent = records.filter(r => !['Booked','Lost'].includes(r.stage)).length
+  $('#dueCount').textContent = records.filter(due).length
+  $('#bookCount').textContent = booked.length
+  $('#total').textContent = money(booked.reduce((sum,r)=>sum+Number(r.value),0))
+  $('#due').classList.toggle('primary',dueOnly)
+  $('#due').setAttribute('aria-pressed',dueOnly)
+  const body = $('tbody'), filter = $('#filter').value
+  body.replaceChildren()
+  const query = $('#search').value.trim().toLowerCase()
+  for(const r of records){
+    if(filter && filter !== r.stage || dueOnly && !due(r)) continue
+    if(![r.customer,r.phone,r.place].join(' ').toLowerCase().includes(query)) continue
+    const row = body.insertRow()
+    function cell(text,tag='span'){
+      const node = document.createElement(tag)
+      node.textContent = text
+      row.insertCell().append(node)
+      return node
+    }
+    const person = cell(r.customer,'button')
+    person.onclick = ()=>edit(r)
+    const phone = document.createElement('small')
+    phone.textContent = r.phone
+    person.after(phone)
+    cell(r.place)
+    cell(date(r.departure))
+    cell(r.stage,'mark').className = r.stage
+    cell(r.value ? money(r.value) : '—')
+    cell(date(r.follow)).className = due(r) ? 'warn' : ''
+    cell('Edit','button').onclick = person.onclick
+  }
+  $('#empty').hidden = body.rows.length > 0
+  $('#empty').textContent = records.length ? 'No matches. Try changing the filters.' : 'No enquiries yet. Add a traveller to start tracking trips.'
+}
+function edit(record){
+  editing = record
+  form.reset()
+  $('h2').textContent = record ? 'Edit enquiry' : 'New enquiry'
+  $('#remove').hidden = !record
+  if(record) for(const name of fields) form.elements[name].value = record[name]
+  dialog.showModal()
+}
+const fields = [...new FormData(form).keys()]
+function save(next){
+  if((localStorage.getItem(key)||'[]') !== JSON.stringify(records)){
+    alert('Data changed in another tab. Reload before editing.')
+    return
+  }
+  try {localStorage.setItem(key,JSON.stringify(next))}
+  catch {alert('Storage unavailable or full. Changes were not saved.');return}
+  records = next
+  dialog.close()
+  $('#filter').value = $('#search').value = ''
+  dueOnly = false
+  render()
+}
+form.onsubmit = event =>{
+  event.preventDefault()
+  const data = Object.fromEntries(new FormData(form))
+  save([data,...records.filter(r=>r!==editing)])
+}
+$('#add').onclick = ()=>edit()
+$('#cancel').onclick = ()=>dialog.close()
+$('#remove').onclick = ()=>{
+  if(confirm('Delete this enquiry permanently?')) save(records.filter(r=>r!==editing))
+}
+$('#search').oninput = $('#filter').onchange = render
+$('#due').onclick = ()=>{dueOnly = !dueOnly;render()}
+$('#backup').onclick = ()=>{
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(records)],{type:'application/json'}))
+  a.download = 'slv-backup.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('#restore').onclick = ()=>$('#file').click()
+$('#file').onchange = async event =>{
+  const file = event.target.files[0]
+  event.target.value = ''
+  if(!file) return
+  try{
+    const rows = JSON.parse(await file.text())
+    if(!Array.isArray(rows)) throw Error()
+    for(const row of rows){
+      if(Object.keys(row).length !== fields.length) throw Error()
+      for(const name of fields){
+        const input = form.elements[name]
+        input.value = row[name]
+        if(input.value !== row[name] || !input.validity.valid || !stages.includes(row.stage)) throw Error()
+      }
+    }
+    if(confirm('Replace all current enquiries with '+rows.length+' backup records?')) save(rows)
+  }catch{alert('Invalid SLV backup. No records imported.')}
+}
+render()
+document.addEventListener('visibilitychange',render)
+</script>
+</html>
