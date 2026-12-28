@@ -49,7 +49,7 @@ form input,form select,textarea{width:100%;margin-top:4px}
 </style>
 <header><div><span>✈︎</span><b>SLV Travels</b> / CRM <small>Local workspace</small></div></header>
 <main>
-<div class="row"><h1>Travel enquiries</h1><button class="primary" id="add">＋ New enquiry</button></div>
+<div class="row"><h1>Travel enquiries</h1><a href="campaigns.html">WhatsApp marketing</a><button class="primary" id="add">＋ New enquiry</button></div>
 <section>
 <article>Open leads<strong id="openCount"></strong></article>
 <article>Follow-ups due<strong id="dueCount"></strong></article>
@@ -131,6 +131,13 @@ function render(){
     const phone = document.createElement('small')
     phone.textContent = r.phone
     person.after(phone)
+    const campaign = document.createElement('button')
+    campaign.textContent = 'WhatsApp'
+    campaign.onclick = () => {
+      sessionStorage.setItem('slv-recipient', JSON.stringify([r.phone,r.place]))
+      location.href = 'campaigns.html'
+    }
+    phone.after(campaign)
     cell(r.place)
     cell(date(r.departure))
     cell(r.stage,'mark').className = r.stage
@@ -205,3 +212,4 @@ render()
 document.addEventListener('visibilitychange',render)
 </script>
 </html>
+

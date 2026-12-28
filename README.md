@@ -7,3 +7,9 @@ Add an enquiry for each trip. Edit the stage as the enquiry progresses. Booked v
 Records stay in local storage for this browser profile and origin. Use the same address each time. Export regular backups before changing devices or clearing site data. Restore replaces all records. Keep backups private and outside the repository. This single-user prototype has no login, encryption or team sync. Use test data until appropriate access controls and storage protections are in place.
 
 For the browser smoke test, run the server as above and run `python smoke.py` with Python Playwright and Chromium at /usr/bin/chromium.
+
+## WhatsApp marketing
+
+Open campaigns.html from the CRM or select WhatsApp beside an enquiry. The selection passes through session storage and does not establish consent. Check opt-ins and STOP requests separately. Drafts are local to this browser and destination. Staff link devices on the official WhatsApp Web site and send individually.
+
+For a separate production deployment set businessNumber in config.js to a verified international number (digits only). Keep staff pages behind access controls. Review the sample offers. GitHub Pages serves only the non-sending demo in docs. Do not enter customer data there.

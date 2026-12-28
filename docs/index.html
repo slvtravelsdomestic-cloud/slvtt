@@ -1,0 +1,18 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>India holidays | SLV Travels</title><link rel=stylesheet href=style.css>
+<header><nav><strong><span>SLV</span> Travels</strong><a href="campaigns.html">Campaign demo ↗</a></nav></header>
+<main><section class=hero><small>Interactive demo · Sample trips &nbsp; / &nbsp; India</small><h1>Where will you<br>go next?</h1><p>Try a sample enquiry. No messages are sent.</p><button onclick="enquire('Kerala')">Explore Kerala ↗</button></section>
+<br><h2>Featured getaways</h2><div class=cards id=cards></div></main>
+<dialog id=trip><form id=request><h2 id=titleText></h2><label>Departure city<input name=city required></label><label>Travel month<input type=month name=month required></label><label>Travellers<input type=number required min=1 name=count value=2></label><div id=qr></div><output id=note></output><button class=btn id=go>Preview enquiry</button> <button type=button onclick="trip.close()">Close</button></form></dialog>
+<script src=config.js></script><script src=qrcode.js></script><script>
+destinations.forEach((d,i)=>cards.insertAdjacentHTML('beforeend',`<article><img src="${d}.jpg" alt="${d}"><div><small>${['Backwaters','Beaches','Heritage'][i]}</small><h2>${d}</h2><p>${['A houseboat escape in Alleppey','Palm-lined beaches and coastal cafés','The Pink City and Amber Fort'][i]}</p><button onclick="enquire('${d}')">Get a quote ↗</button></div></article>`))
+let place
+function message(){const f=request.elements;return 'Hi SLV Travels! Please quote a trip to '+place+(request.matches(':valid')?' from '+f.city.value+' in '+f.month.value+' for '+f.count.value+' travellers':'')+'.'}
+function refresh(){
+ if(!validNumber(businessNumber)){note.textContent='Demo only. Use sample details.';go.textContent='Preview enquiry';return}
+ const code=qrcode(0,'M');code.addData(chatLink(businessNumber,message()));code.make();qr.innerHTML=code.createImgTag(5);note.textContent='Scan to chat or continue below.'
+}
+function enquire(d){place=d;titleText.textContent='Plan a trip to '+d;refresh();trip.showModal()}
+request.elements.city.maxLength=50
+request.oninput=refresh
+request.onsubmit=e=>{e.preventDefault();if(validNumber(businessNumber))window.open(chatLink(businessNumber,message()),'_blank','noopener');else note.textContent=message()+' (Preview only)'}
+</script></html>

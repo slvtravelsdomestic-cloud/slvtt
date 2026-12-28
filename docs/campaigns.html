@@ -1,0 +1,24 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WhatsApp marketing | SLV Travels</title><link rel=stylesheet href=style.css>
+<header><nav><strong><span>SLV</span> Travels</strong><a href=index.html>Customer demo ↗</a></nav></header>
+<main><small>Marketing / WhatsApp</small><div class=row><h1 style="margin-right:auto">Create campaign</h1></div><p>Demo only. Use sample data. Sending is disabled.</p><div class=grid><section><form id=editor>
+<label>Destination<select id=destination><option>Kerala</option><option>Goa</option><option>Jaipur</option></select></label>
+<label>Campaign message<textarea id=copyText rows=6 required maxlength=900></textarea></label>
+<div class=row><button type=button id=save>Save draft</button><button type=button id=resetText>Use template</button></div><output id=statusText aria-live=polite></output>
+<hr style="border:1px solid #eef2ef"><h2>Recipient</h2>
+<label>WhatsApp number with country code<input id=recipient type=tel placeholder="+91 …" required></label>
+<label><input type=checkbox required id=consent> This person opted in to WhatsApp offers and hasn’t opted out.</label>
+<button class=btn>Simulate review</button></form></section>
+<aside><section><small>Message preview</small><div class=chat><div class=bubble><img id=photo alt=""><p id=preview></p></div></div><br><p>The photo is for reference. In the full version, staff review the text in WhatsApp before sending.</p></section><br>
+<section><h2>Customer QR code</h2><div id=qr></div><p id=hint>Disabled in this demo.</p></section></aside></div></main>
+<script src=config.js></script><script src=qrcode.js></script><script>
+const key=()=> 'demo-campaign-'+destination.value
+const template=()=> 'Hi! Planning a break in '+destination.value+'? 🌴\n\nReply with your travel dates, departure city and group size for a personalised quote from SLV Travels.\n\nReply STOP to opt out.'
+function update(){preview.textContent=copyText.value;photo.src=destination.value+'.jpg';statusText.textContent='';copyText.setCustomValidity(copyText.value.trim()?'':'Enter a message')}
+function load(){copyText.value=localStorage.getItem(key())||template();update()}
+destination.onchange=load;copyText.oninput=update;resetText.onclick=()=>{copyText.value=template();update()}
+save.onclick=()=>{if(copyText.reportValidity()){localStorage.setItem(key(),copyText.value);statusText.textContent='Draft saved in this browser for '+destination.value}}
+recipient.oninput=()=>{consent.checked=false;recipient.setCustomValidity('')}
+editor.onsubmit=e=>{e.preventDefault();const n=recipient.value.replace(/[ ()-]/g,'').replace(/^\+/,'');if(!validNumber(n)){recipient.setCustomValidity('Include country code and 8–15 digits.');recipient.reportValidity();return}
+alert('Preview only. No message sent.\n\n'+copyText.value);consent.checked=false}
+load()
+</script></html>
